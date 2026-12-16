@@ -104,28 +104,32 @@ class Patch:
 
     def evaluate(self, t):
         delta = self.relative_increment(t)
-        g = self.abc.values
-        root = np.sqrt(g)
-        occupied = root[:,None] * delta * root
-        occupied.flat[::self.length+1] += 1
-        sign, direct_log_abs = np.linalg.slogdet(occupied)
-        phase = math.remainder(t*self.phase_rate + np.angle(sign), 2*math.pi)
-        # Rotate the doubled-space purification into its occupied/empty basis.
-        leakage = np.sqrt(1-g)[:,None] * delta * root
-        squared_norm = np.vdot(leakage, leakage).real
-        if squared_norm < 1e-12:
-            # Relative truncation <= squared_norm/(2*(1-squared_norm)).
-            log_abs = -0.5 * squared_norm
-        elif squared_norm < 0.05:
-            singular = svdvals(leakage)
-            log_abs = 0.5 * np.sum(np.log1p(-singular**2))
-        else:
-            # Here 1-|det| >= 1-exp(-0.025) so direct evaluation is resolved.
-            log_abs = direct_log_abs
-        modulus = np.exp(log_abs)
-        error = np.sqrt(-2*np.expm1(log_abs) + 4*modulus*np.sin(phase/2)**2)
+        overlap = gaussian_overlap_error(delta, self.abc.values, t*self.phase_rate)
         eps = np.finfo(float).eps
         floor = 32*eps*abs(t)*(self.length*(1+max(abs(self.abc.h)))
                                 + np.sqrt(self.length)/self.min_occupation)
-        return dict(error=float(error), error_floor=float(floor),
-                    phase=float(phase), log_abs=float(log_abs))
+        return dict(**overlap, error_floor=float(floor))
+
+
+def gaussian_overlap_error(delta, g, phase_offset):
+    """Full error from W-I in the occupation basis and its scalar phase."""
+    root = np.sqrt(g)
+    occupied = root[:,None] * delta * root
+    occupied.flat[::len(g)+1] += 1
+    sign, direct_log_abs = np.linalg.slogdet(occupied)
+    phase = math.remainder(phase_offset + np.angle(sign), 2*math.pi)
+    # Rotate the doubled-space purification into its occupied/empty basis.
+    leakage = np.sqrt(1-g)[:,None] * delta * root
+    squared_norm = np.vdot(leakage, leakage).real
+    if squared_norm < 1e-12:
+        # Relative truncation <= squared_norm/(2*(1-squared_norm)).
+        log_abs = -0.5 * squared_norm
+    elif squared_norm < 0.05:
+        singular = svdvals(leakage)
+        log_abs = 0.5 * np.sum(np.log1p(-singular**2))
+    else:
+        # Here 1-|det| >= 1-exp(-0.025) so direct evaluation is resolved.
+        log_abs = direct_log_abs
+    modulus = np.exp(log_abs)
+    error = np.sqrt(-2*np.expm1(log_abs) + 4*modulus*np.sin(phase/2)**2)
+    return dict(error=float(error), phase=float(phase), log_abs=float(log_abs))

@@ -26,3 +26,18 @@ validate: smoke
 	$(PYTHON) scripts/critical_continuum.py
 
 reproduce: benchmark validate
+
+.PHONY: resource-test resources resource-figures
+
+resource-test:
+	$(PYTHON) -m unittest tests.test_schedule tests.test_resource_cost -v
+
+resources: resource-test
+	$(PYTHON) scripts/resource_scan.py
+	$(PYTHON) scripts/optimize_resources.py
+	$(PYTHON) scripts/validate_schedule.py
+	$(PYTHON) scripts/check_resources.py
+	$(PYTHON) scripts/plot_resources.py
+
+resource-figures:
+	$(PYTHON) scripts/plot_resources.py
