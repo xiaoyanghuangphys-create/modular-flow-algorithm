@@ -27,12 +27,15 @@ validate: smoke
 
 reproduce: benchmark validate
 
-.PHONY: resource-test resources resource-figures
+.PHONY: resource-test resources resource-figures resource-dark
 
 resource-test:
 	$(PYTHON) -m unittest tests.test_schedule tests.test_resource_cost -v
 
-resources: resource-test
+resource-dark:
+	$(PYTHON) scripts/check_dark_mode.py
+
+resources: resource-test resource-dark
 	$(PYTHON) scripts/resource_scan.py
 	$(PYTHON) scripts/optimize_resources.py
 	$(PYTHON) scripts/validate_schedule.py

@@ -2,10 +2,11 @@
 import math
 import unittest
 
+from decimal import Decimal, localcontext
 import numpy as np
 
 from scripts.optimize_resources import choose, bound_candidates
-from scripts.resource_scan import cmi_scale, theorem_cost
+from scripts.resource_scan import cmi_scale, theorem_cost, SIZES, steps
 from src.modular_schedule import schedule
 from src.resource_cost import baseline, block, total
 
@@ -22,6 +23,32 @@ class ResourceTests(unittest.TestCase):
                 self.assertGreater(total((16,),16,m,.001,cutoff)[0],value)
             self.assertTrue(math.isfinite(baseline(100000,100000,1e-6,cutoff,constructive=True)))
         self.assertEqual(baseline(128,0,.001),-math.inf)
+
+    def test_constructive_precision_and_global_optimum(self):
+        # Independent high-precision evaluation, without binary64 log envelopes.
+        residuals, gaps = [], []
+        with localcontext() as context:
+            context.prec = 85
+            for n in SIZES:
+                for T in (1,n):
+                    for gamma in (1,2):
+                        for eps in (.01,.001,.000001):
+                            delta = Decimal(str(eps))
+                            beta = delta**2/(64*2**(gamma*n))
+                            h = 2*(2/beta).ln()
+                            eta = delta/(4*h*T)
+                            degree = 2*math.ceil((1/eta).ln()*(1+beta)/(2*beta))
+                            outer = 3+math.ceil(12*h*T+9*(384/delta**2).ln())
+                            natural_log = Decimal(2*(degree+1)*outer).ln()
+                            direct = baseline(n,T,eps,gamma,constructive=True)
+                            residuals.append(abs(direct*math.log(10.)-float(natural_log)))
+                            for m in steps(T):
+                                if m>1:
+                                    sliced = total((n,),T,m,eps,gamma,constructive=True)[0]
+                                    gaps.append(sliced-direct)
+        self.assertLess(max(residuals),1e-12)
+        self.assertEqual(len(gaps),2958)
+        self.assertGreater(min(gaps),.615)
 
     def test_bounded_polynomial(self):
         s,delta,tau = 1,.9,3
