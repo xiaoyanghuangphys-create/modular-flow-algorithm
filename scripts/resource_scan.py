@@ -31,6 +31,8 @@ def cases():
 
 
 def steps(T):
+    if T == 0:
+        return [1]  # placeholder, the optimizer returns an empty circuit
     if T <= 1:
         return [1,2,3,4,6,8,16,32]
     return sorted({1, *[max(1, round(T/t)) for t in
@@ -40,7 +42,7 @@ def steps(T):
 def widths(n, r, T):
     """Integer width grid. Always include the largest genuine two-slab cut."""
     limit = (n-1)//4
-    if n <= 128:
+    if n <= 128 or r == .5 or T == 0:
         return set(range(1,limit+1))
     candidates = {1, limit, limit-1, *FIXED}
     if r == 0:
@@ -66,7 +68,11 @@ def widths(n, r, T):
 
 
 def cmi_scale(eta, a, c):
-    if eta <= 0:
+    # The zero limit is for an exact identity. Scan.eta rejects numerical
+    # underflow before invoking this formula on nonproduct inputs.
+    if eta == 0:
+        return 0.
+    if not math.isfinite(eta) or eta < 0:
         raise ArithmeticError('unresolved CMI')
     return math.sqrt(eta)*(2+math.sqrt(2*(math.log(4)+min(a,c)*math.log(2)-math.log(eta))))
 
@@ -88,15 +94,27 @@ def compressed_writer(path):
                                          mtime=0, compresslevel=6), newline='')
 
 
+def product_state(u, r):
+    """The symbol is exactly constant for these two parameter limits."""
+    if not (0 <= r <= .5 and 0 <= u < math.inf):
+        raise ValueError("require finite u >= 0 and 0 <= r <= 1/2")
+    return u == 0 or r == .5
+
+
 class Scan:
-    def __init__(self, r, max_n, writer):
+    def __init__(self, r, max_n, writer, u=1.):
         self.r = r
+        self.u = u
+        self.product = product_state(u, r)
         self.writer = writer
-        self.curves = [entropy_curvature(1., r, max_n, order) for order in (10,18)]
+        self.curves = [] if self.product else [
+            entropy_curvature(u, r, max_n, order) for order in (10,18)]
         self.measured = {}
         self.etas = {}
 
     def eta(self, a, b, c):
+        if self.product:
+            return 0., 0.
         key = a,b,c
         if key not in self.etas:
             lo,eta = [cmi(curve,a,b,c) for curve in self.curves]
@@ -124,12 +142,17 @@ class Scan:
             x,z = (c,a) if reverse else (a,c)
             patch = None
             for tau, data in pending.items():
+                if self.product or tau == 0:
+                    # Exact cancellation on the input, including the phase.
+                    # No numerical measurement has been made or rounded off.
+                    data[2] += count
+                    continue
                 if data[0] > ceiling[tau]:
                     continue
                 key = (x,b,z,tau)
                 if key not in self.measured:
                     if patch is None:
-                        patch = Patch(x,b,z,1.,self.r)
+                        patch = Patch(x,b,z,self.u,self.r)
                     result = patch.evaluate(tau)
                     e,f = result['error'],result['error_floor']
                     self.measured[key] = e,f

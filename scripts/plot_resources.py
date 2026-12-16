@@ -53,6 +53,23 @@ def primary(frame, time="N"):
     return frame.loc[mask]
 
 
+def refined_primary(selected, time="N"):
+    """Keep the main abscissas and add first wins on the dense size scans."""
+    base = primary(selected, time)
+    sizes = np.sort(base.N.unique())
+    parts = [base[base.budget == "global"]]
+    for method, source in [("cmi","refined_cmi.csv"), ("empirical","refined_measured.csv")]:
+        rows = pd.read_csv(DATA/source)
+        rows = rows[rows["T"] == (rows.N if time=="N" else 1)].copy()
+        rows["budget"] = method
+        first = rows[rows.status=="win"].groupby("r").N.transform("min")
+        extra = rows[rows.status=="win"].loc[lambda x:x.N==first]
+        rows = pd.concat([rows[rows.N.isin(sizes)],extra]).drop_duplicates(["r","N"])
+        coarse = base[base.budget==method]
+        parts.append(pd.concat([rows,coarse]).drop_duplicates(["r","N"]))
+    return pd.concat(parts,ignore_index=True)
+
+
 def save(fig, name):
     OUT.mkdir(parents=True, exist_ok=True)
     for ext in ("png", "pdf"):
@@ -90,7 +107,9 @@ def by_size(group, sizes):
 
 
 def schedule_line(ax, group, sizes, column, method):
-    series = by_size(group[group.budget == method], sizes)
+    sub = group[group.budget == method]
+    sizes = np.sort(sub.N.unique())
+    series = by_size(sub, sizes)
     index = series.status.isin(VALID)
     if method == "global":
         index = series.log10_cost.notna()
@@ -135,13 +154,13 @@ def fixed_widths(fixed):
 
 
 def cost_figure(selected, fixed):
-    g, f = primary(selected), primary(fixed)
+    g, f = refined_primary(selected), primary(fixed)
     g = g[g.r.isin(FILLS)]
     f = f[f.r.isin(FILLS)]
     fixed_method = "empirical" if (f.budget == "empirical").any() else "cmi"
     f = f[f.budget == fixed_method]
     widths = fixed_widths(f)
-    sizes = np.sort(g.N.unique())
+    sizes = np.sort(f.N.unique())
     fig, axs = plt.subplots(2,3,figsize=(12.1,6.1),sharey="row",
                             gridspec_kw={"height_ratios":[5.3,1.9]},squeeze=False)
     fig.subplots_adjust(left=.09,right=.992,top=.80,bottom=.17,hspace=.08,wspace=.15)
@@ -163,7 +182,7 @@ def cost_figure(selected, fixed):
             ax.text(.045,.92,"No resolved local win",transform=ax.transAxes,
                     va="top",fontsize=9)
         else:
-            ax.text(.045,.94,"First sampled win",transform=ax.transAxes,va="top",fontsize=9)
+            ax.text(.045,.94,"First win in refined scan",transform=ax.transAxes,va="top",fontsize=9)
             for i,method in enumerate(METHODS):
                 if method in wins:
                     label=f"{NAMES[method]}   $N={int(wins[method])}$"
@@ -190,7 +209,7 @@ def ratio_figure(selected):
     fig.subplots_adjust(left=.10,right=.99,top=.82,bottom=.135,hspace=.22,wspace=.13)
     statuses=set()
     for i,time in enumerate(("N","1")):
-        g = primary(selected,time).copy()
+        g = refined_primary(selected,time)
         g["ratio"] = g.log10_cost - g.log10_global
         sizes = np.sort(g.N.unique())
         statuses.update(g[g.budget.isin(METHODS)].status.unique())
@@ -219,7 +238,7 @@ def ratio_figure(selected):
 
 
 def schedule_figure(selected):
-    g=primary(selected).copy()
+    g=refined_primary(selected)
     g["budget_use"]=g.spatial/g.eps
     sizes=np.sort(g.N.unique())
     metrics=[("ell",r"Buffer $\ell$ (sites)"),("max_block","Largest block (sites)"),
@@ -349,6 +368,51 @@ def validation_figure():
     save(fig,"resource_validation")
 
 
+def dark_figure():
+    """The wide two-slab stress test is distinct from the optimized grid."""
+    base = pd.read_csv(DATA/"dark_mode.csv").rename(columns={
+        "m_sum_measured":"spatial", "m_sum_cmi":"cmi", "error":"full_error",
+        "m_sum_floors":"spatial_floor"})
+    extra = pd.read_csv(DATA/"dark_extended.csv")
+    data = pd.concat([base, extra]).drop_duplicates(["N","T"]).sort_values("N")
+    fig, axes = plt.subplots(1, 2, figsize=(10.8, 4.8))
+    fig.subplots_adjust(left=.085,right=.98,top=.78,bottom=.17,wspace=.21)
+    for ax, unit in zip(axes, (True,False)):
+        tab = data[(data["T"]==1)==unit]
+        ax.set_xscale("log",base=2)
+        ax.set_yscale("log")
+        ax.set_xlim(54,4300)
+        ax.set_ylim((3.4e-4, .58) if unit else (5e-4,900))
+        ax.set_xticks([64,128,256,512,1024,2048,3200],
+                      ["64","128","256","512","1,024","2,048","3,200"])
+        ax.xaxis.set_minor_locator(NullLocator())
+        ax.tick_params(axis='x', labelsize=8.5)
+        ax.set_xlabel("System size $N$ (sites)")
+        tidy(ax)
+        ax.axhline(.001, color="#687981",ls=":",lw=1.25)
+        ax.text(.02,.0012,"Tolerance",transform=ax.get_yaxis_transform(),color="#51636f",fontsize=8)
+        for field, method, label in [("cmi","cmi","CMI budget"),
+                                    ("spatial","empirical","Measured budget + guard"),
+                                    ("full_error","global","Ideal circuit error")]:
+            series = tab.dropna(subset=[field])
+            y = series[field]
+            if field=="spatial":
+                y = y + series.spatial_floor
+            ax.plot(series.N,y,color=COLORS[method],marker=MARKERS[method],
+                    ls=STYLES[method],ms=4.6,lw=1.7,label=label)
+        ax.set_title(r"$T=1,\ m=32$" if unit else r"$T=N,\ m=N$",loc="left",pad=8)
+    axes[0].set_ylabel("Coherent error or accumulated budget")
+    axes[0].annotate("Below tolerance at 3,200", (3200,.00097515),
+                     xytext=(750,.011),fontsize=8.5,color=COLORS["empirical"],
+                     arrowprops=dict(arrowstyle="->",color=COLORS["empirical"]))
+    axes[1].text(.96,.14,"No pass at these steps",ha="right",transform=axes[1].transAxes)
+    fig.suptitle(r"Dark mode with two slabs and the widest buffer   ($r=0$)",
+                 x=.085,y=.993,ha="left",fontsize=14)
+    fig.legend(*axes[0].get_legend_handles_labels(),loc="upper left",
+               bbox_to_anchor=(.075,.923),ncols=3)
+    save(fig,"resource_dark")
+
+
 def main():
     plt.rcParams.update({"font.size":9.5,"legend.fontsize":9.5,"legend.frameon":False,
                          "axes.titlesize":11,"axes.labelsize":10,"axes.edgecolor":"#84939a",
@@ -361,6 +425,7 @@ def main():
     schedule_figure(selected)
     sensitivity_figure(selected)
     validation_figure()
+    dark_figure()
 
 
 if __name__ == "__main__":

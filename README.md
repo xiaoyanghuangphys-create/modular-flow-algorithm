@@ -4,11 +4,13 @@
 
 [Modular resource report](report/modular_resource_benchmark.md) · [Figure 3 (PDF)](figures/modular_resources/fig3_modular_resources.pdf) · [Data](data/modular_resources/) · [Oracle model and proofs](report/resource_model.md)
 
-For coherent error $10^{-3}$ and modular time $T=N$, the first sampled local win in the purification-query proxy occurs at **56 sites** for initial filling 0.1 and **192 sites** for 0.01. Using the CMI bound moves the crossings to **72 and 256 sites**. At zero filling neither spatial budget admits a decomposition on the searched grid through 1,024 sites. The comparison prices two Lim–Kim implementations under the same global purification oracle. A separate [Gaussian gate comparison](report/schedule_checks.md) uses known covariances and can favor direct evolution.
+For coherent tolerance $10^{-3}$ and modular time $T=N$, spatial decomposition first reduced the purification-query proxy at **53 sites for filling 0.1 and 177 sites for 0.01** using [measured patch errors](report/refined_measured.md). The more conservative [CMI inequality](report/refined_cmi.md) gave **69 and 241 sites**. The measured search tests all widths near onset and refines a finite grid of step counts. The CMI search covers every integer step count for the nominal proxy.
+
+At zero filling neither budget passed on the main grid through 1,024 sites. In a [3,200-site two-slab test](report/modular_resource_benchmark.md#extending-the-widest-two-slab-family), the measured budget passed for $T=1$ and failed for $T=N$. These estimates compare two Lim–Kim implementations using the same global purification oracle. Absolute costs remain enormous. A separate [compiler with known covariances](report/schedule_checks.md) can strongly favor global evolution.
 
 ![Global and decomposed modular simulation costs versus system size](figures/modular_resources/fig3_modular_resources.png)
 
-Run `make resource-test` for the quick checks, `make resources` for the full calculation and `make resource-figures` to redraw the five figure pairs from committed data.
+Run `make resource-test` for quick checks, `make resource-audit` to verify the tables, `make resource-refine` for the refined scans, `make resources` for the full calculation and `make resource-figures` to redraw all six resource figure pairs from committed data.
 
 ## Single-cut modular flow
 

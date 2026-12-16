@@ -1,5 +1,25 @@
 {
-  "base": "c1c6d86ff16adbb37dad751576f9f2aff3a621b7",
+  "base": "eefc81aebaf201a4ad8e4b4527fd4f97a1ca4bcb",
+  "original_benchmark": "c1c6d86ff16adbb37dad751576f9f2aff3a621b7",
+  "branch": "research/newsom-levin-benchmark",
+  "refinements": {
+    "cmi": "all widths and integer m by interval bounds",
+    "measured": "scripts/refine_measured.py:LAST and counts",
+    "dark_N": [
+      1024,
+      2048,
+      3072,
+      3200
+    ],
+    "dark_m_at_T1": 32,
+    "extra_dark_T_equals_N": [
+      3200
+    ],
+    "cutoff": 1,
+    "eps": 0.001,
+    "allocation": "uniform residual",
+    "factor": 1.0
+  },
   "preparation_time": 1,
   "main_sizes": [
     16,

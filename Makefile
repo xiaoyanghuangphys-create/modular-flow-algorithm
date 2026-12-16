@@ -27,20 +27,32 @@ validate: smoke
 
 reproduce: benchmark validate
 
-.PHONY: resource-test resources resource-figures resource-dark
+.PHONY: resource-test resources resource-figures resource-dark resource-refine resource-audit
 
 resource-test:
-	$(PYTHON) -m unittest tests.test_schedule tests.test_resource_cost -v
+	$(PYTHON) -m unittest tests.test_schedule tests.test_resource_cost \
+		tests.test_resource_limits tests.test_refine_cmi tests.test_refine_measured -v
 
 resource-dark:
 	$(PYTHON) scripts/check_dark_mode.py
+
+resource-refine:
+	$(PYTHON) scripts/refine_cmi.py
+	$(PYTHON) scripts/refine_measured.py
+	$(PYTHON) scripts/extend_dark.py
+
+resource-audit:
+	$(PYTHON) scripts/check_resources.py
+	$(PYTHON) scripts/audit_patches.py
+	$(PYTHON) scripts/check_refinements.py
 
 resources: resource-test resource-dark
 	$(PYTHON) scripts/resource_scan.py
 	$(PYTHON) scripts/optimize_resources.py
 	$(PYTHON) scripts/validate_schedule.py
-	$(PYTHON) scripts/check_resources.py
-	$(PYTHON) scripts/plot_resources.py
+	$(MAKE) resource-refine
+	$(MAKE) resource-audit
+	$(MAKE) resource-figures
 
 resource-figures:
 	$(PYTHON) scripts/plot_resources.py

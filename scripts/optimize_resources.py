@@ -18,7 +18,8 @@ from scripts.resource_scan import (Scan, DATA, FILLS, EXTRA, FIXED, EPS, SIZES,
 from src.modular_schedule import schedule, gate_counts
 from src.resource_cost import total, baseline
 
-BASE = 'c1c6d86ff16adbb37dad751576f9f2aff3a621b7'
+BASE = 'eefc81aebaf201a4ad8e4b4527fd4f97a1ca4bcb'
+ORIGINAL = 'c1c6d86ff16adbb37dad751576f9f2aff3a621b7'
 FACTORS = (1., .1, 2/3, 10.)
 FIELDS = ('N T r eps cutoff budget policy factor status ell m tau k J M max_block '
           'spatial spatial_floor implementation delta_min delta_max log10_cost '
@@ -51,7 +52,10 @@ def bound_candidates(n, T, table, extra_steps):
     candidates = []
     for ell,scale in table:
         for m in sorted(set(steps(T)).union(extra_steps[ell])):
-            x = math.pi*T/m
+            if T == 0 or scale == 0:
+                candidates.append((ell,m,0.,0.,'complete'))
+                continue
+            x = math.pi*abs(T)/m
             # Compare in log space when the untruncated kappa overflows.
             log_kappa = (math.log(math.sinh(x)/math.pi) if x < 300
                          else x-math.log(2*math.pi))
@@ -69,6 +73,14 @@ def choose(n,T,r,eps,cutoff,budget,policy,factor,grid,constructive=False,
     g = baseline(n,T,eps,cutoff,factor,constructive)
     row = dict(N=n,T=T,r=r,eps=eps,cutoff=cutoff,budget=budget,policy=policy,
                factor=factor,log10_global=g,global_rotations=n*n+1)
+    if T == 0:
+        # Both algorithms are the empty circuit. A ratio of zero counts is
+        # undefined, and no genuinely decomposed schedule can win.
+        row.update(status='identity',ell=None,m=0,tau=0.,k=0,J=0,M=0,max_block=0,
+                   spatial=0.,spatial_floor=0.,implementation=0.,delta_min=None,
+                   delta_max=None,log10_cost=g,log10_ratio=None,native_rotations=0,
+                   global_rotations=0,angle_tolerance=None,searched=0,eligible=0,unknown=0)
+        return row
     if budget=='global' or (fixed is not None and 4*fixed>=n):
         row.update(status='global',ell=fixed,m=1,tau=T,k=1,J=0,M=1,max_block=n,
                    spatial=0.,spatial_floor=0.,implementation=eps,delta_min=eps,
@@ -165,7 +177,14 @@ def main():
     dump(DATA/'size_allocation.csv',alternatives)
     dump(DATA/'constructive.csv',constructive)
     dump(DATA/'cmi_scales.csv',scalar,list(scalar[0]))
-    metadata = dict(base=BASE,preparation_time=1,main_sizes=SIZES,fillings=FILLS,
+    metadata = dict(base=BASE,original_benchmark=ORIGINAL,
+                    branch="research/newsom-levin-benchmark",
+                    refinements=dict(cmi="all widths and integer m by interval bounds",
+                                     measured="scripts/refine_measured.py:LAST and counts",
+                                     dark_N=[1024,2048,3072,3200],dark_m_at_T1=32,
+                                     extra_dark_T_equals_N=[3200],cutoff=1,
+                                     eps=.001,allocation="uniform residual",factor=1.),
+                    preparation_time=1,main_sizes=SIZES,fillings=FILLS,
                     main_times=['N',1],epsilon=.001,fixed=FIXED,sensitivity_N=256,
                     extra_fillings=EXTRA,precision=EPS,time_weights=FACTORS,
                     cutoff_exponents=[1,2],policies=['half','residual'],

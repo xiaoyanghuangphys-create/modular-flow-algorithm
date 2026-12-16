@@ -2,27 +2,33 @@
 
 [Figure 3, vector PDF](../figures/modular_resources/fig3_modular_resources.pdf) · [Numerical tables](../data/modular_resources/) · [Oracle model and proofs](resource_model.md) · [Circuit and gate checks](schedule_checks.md) · [Reproduction](#reproduction)
 
-At modular time $T=N$ and coherent tolerance $\epsilon=10^{-3}$, **the first sampled local win moves from 56 to 192 sites** as the initial filling drops from $r=0.1$ to $0.01$. Those numbers use directly measured patch errors. With the more conservative conditional mutual information (CMI) bound the corresponding sizes are **72 and 256**. At the dark mode $r=0$ neither budget admits a decomposed schedule on the grid through 1,024 sites.
+At modular time $T=N$ and coherent tolerance $\epsilon=10^{-3}$, the first measured savings occurred at **53 sites for $r=0.1$ and 177 sites for $r=0.01$**. Using the conditional mutual information (CMI) inequality moved these crossings to **69 and 241 sites**. A longer Markov length requires a wider cut here, delaying the reduction in the largest block size.
+
+At the dark mode $r=0$ the time horizon matters. Neither budget admitted a decomposed schedule through the main grid of 1,024 sites. In a [larger two-slab test](#dark-mode-and-the-limits-of-patch-addition) at **3,200 sites**, the measured budget passed for $T=1$. The same cut at $T=N$ missed the budget by more than three orders of magnitude.
 
 The comparison prices a particular way of implementing Lim–Kim with one global purification oracle. Reducing the largest many-body dimension can outweigh the cost of repeated calls at much tighter precision. Absolute query estimates remain enormous. A compiler that knows the covariance gives a useful counterexample to a broader interpretation of this saving.
 
 ![Total purification-query cost proxy versus sites with feasibility strips for three fillings](../figures/modular_resources/fig3_modular_resources.png)
 
-**Figure 3.** All curves have $u=1$, $T=N$ and $\epsilon=10^{-3}$. The ordinate is the decimal logarithm of the total query-cost proxy. Each point uses the best resolved schedule on its grid. Blue uses Gaussian measurements and orange uses the CMI theorem evaluated numerically. Gray lines keep the measured buffer width fixed and optimize the step count. The strips distinguish a genuine win, an exhausted spatial budget, a measurement below numerical resolution and a one-slab fallback. A missing local curve has no cost assigned. Lines guide the eye between sampled sizes. [Fixed widths, including $\ell=8$ and both budgets](../data/modular_resources/fixed.csv)
+**Figure 3.** All curves have $u=1$, $T=N$ and $\epsilon=10^{-3}$. The ordinate is the decimal logarithm of the total query-cost proxy. The main curves use the original size grid plus each first win. They include the refined schedules wherever available. The fixed widths retain their original grids. Blue uses Gaussian measurements and orange uses the CMI theorem evaluated numerically. Gray lines keep the measured buffer width fixed and optimize the step count. The strips distinguish a genuine win, an exhausted spatial budget, a measurement below numerical resolution and a one-slab fallback. A missing local curve has no cost assigned. Lines guide the eye between sampled sizes. [Fixed widths, including $\ell=8$ and both budgets](../data/modular_resources/fixed.csv)
 
 ## Crossover brackets
 
-Each pair gives the last sampled size without a cheaper resolved local schedule and the first size with one. Here and in the main plots the cutoff is $\beta=\delta^2/(64D)$, all blocks share the actual residual uniformly, and the time weight is one. A win requires at least two slabs. Every subsequent sampled size up to 1,024 retained the win for the positive fillings shown.
+These pairs bracket the first cheaper decomposed schedule using **consecutive integer sizes** in the positive-filling scans. The nominal proxy uses $\beta=\delta^2/(64D)$, time weight one and a uniform split of the actual residual among all occurrences. A single slab counts as global. At both positive fillings each win persisted at subsequent tested sizes through 1,024.
 
-| Filling | Modular time | Measured patches | CMI bound |
+| Filling | Modular time | Measured patches | CMI inequality |
 |---:|:---:|---:|---:|
-| 0.1 | $N$ | 48 → **56** | 64 → **72** |
-| 0.01 | $N$ | 176 → **192** | 240 → **256** |
-| 0.1 | 1 | 32 → **40** | 40 → **48** |
-| 0.01 | 1 | 80 → **96** | 128 → **144** |
-| 0 | $N$ or 1 | none through 1,024 | none through 1,024 |
+| 0.1 | $N$ | 52 → **53** | 68 → **69** |
+| 0.01 | $N$ | 176 → **177** | 240 → **241** |
+| 0.1 | 1 | 32 → **33** | 44 → **45** |
+| 0.01 | 1 | 84 → **85** | 132 → **133** |
+| 0 | $N$ or 1 | none on main grid | none on main grid |
 
-The first measured win at $N=T=56$ uses $\ell=13$ and $m=120$, saving a factor of about 14.4. At $N=T=192,r=0.01$ the first measured win already saves 21.45 decades. There the preceding sampled chain could not afford the spatial error. The transition is sensitive to integer slab sizes and feasibility. At $N=32,T=1,r=0.1$, for example, $\ell=7,m=19$ is feasible but spends 99.67% of the tolerance on space. The remaining implementation budget makes this local choice **5.42 decades more expensive** than the direct call.
+We scanned every genuine width from 16 sites through each positive-filling crossover. The [direct measurements](refined_measured.md) use a finite search over step counts, so an untested $m$ might give an earlier win. The [CMI optimizer](refined_cmi.md) covers every positive integer $m$ for the nominal proxy, conditional on the numerical integrals. We independently [powered the ideal circuit](../data/modular_resources/refined_checks.csv) for all eight first wins.
+
+Each first win occurs at $N=4\ell+1$. One site earlier the same half-band width gives only a single slab. A tighter cut may already fit but cost too much. For $N=32,T=1,r=0.1$, $\ell=7$ and $m=18$, the spatial sum and its guard leave just $3.06\times10^{-6}$ to implement 90 blocks. This costs **5.42 decades more** than the direct call. At 33 sites, width eight and two steps save a factor of 52.
+
+At $N=T=177,r=0.01$, the two unequal slabs have 89 and 88 sites. Each of 562 steps also uses an 88-site band and two inverse 44-site halves. The measured sum is 0.00088522 with a guard of $5.26\times10^{-9}$. The full ideal circuit gives 0.00017398. The numerical CMI sum for this same schedule is 0.01970, too large to certify it. The local and global proxy values are $10^{50.316}$ and $10^{67.671}$ respectively. With known covariances the separate unfused compiler instead uses **15,331,923 local rotations versus 31,330 global**.
 
 ![Local to global log cost ratios for both modular times and each filling](../figures/modular_resources/resource_ratios.png)
 
@@ -30,7 +36,7 @@ The first measured win at $N=T=56$ uses $\ell=13$ and $m=120$, saving a factor o
 
 ## A worked comparison at 256 sites
 
-Fix $N=T=256$, $r=0.01$ and $\epsilon=10^{-3}$. Both optimal trees below have two 128-site slabs and $\ell=63$. They differ substantially in time slicing. The last two columns give $\log_{10}$ costs, each optimized independently. The integer column uses a particular sufficient polynomial degree and a simulation bound with explicit constants.
+Fix $N=T=256$, $r=0.01$ and $\epsilon=10^{-3}$. Both trees selected on the original grid below have two 128-site slabs and $\ell=63$. They differ substantially in time slicing. For comparison with the constructive bound we retain the original search grid in this table. The last two columns give $\log_{10}$ costs, each optimized independently. The integer column uses a particular sufficient polynomial degree and a simulation bound with explicit constants.
 
 | Method | Steps | Spatial budget $mB$ | Per occurrence $\delta$ | Proxy | Integer bound |
 |---|---:|---:|---:|---:|---:|
@@ -48,6 +54,8 @@ $$
 The direct call uses $\delta=10^{-3}$ and $\beta=1.34940\times10^{-85}$. Its larger dimension drives the $10^{91.77064}$ estimate. The resulting local/global ratio is about $1.75\times10^{-33}$. The [per-size arithmetic](../data/modular_resources/worked_blocks.csv) includes all prefactors. The [model appendix](resource_model.md#worked-global-call) works out an additional small instance with integer counts.
 
 Directly powering the 99-step ideal circuit gives error $2.3242\times10^{-5}$. The CMI bound for **that same schedule** is 0.10646, far above tolerance. At 608 steps the direct error is $2.2124\times10^{-6}$ and the measured patch sum is $2.1370\times10^{-5}$. These checks exclude synthesis and clean-work leakage. The CMI method needs shorter steps because its finite-time prefactor grows as $\sinh(\pi|\tau|)$.
+
+Searching all positive integer step counts for the nominal CMI proxy improves the grid result slightly. At the same width 63, $m=612$ gives $mB=0.000673584$, $\delta=1.06672\times10^{-7}$ and $\log_{10}Q_{\rm total}=61.473198$. The directly measured sum is $2.13355\times10^{-5}$ and the powered ideal error is $2.23609\times10^{-6}$.
 
 ## What is being simulated?
 
@@ -115,6 +123,8 @@ At fixed nonzero time for equal intervals and $r>0$ the [exponential rates](modu
 
 ### Changing the resource assumptions
 
+To isolate the effect of each assumption we use the same [original grid](../data/modular_resources/selected.csv) throughout this section and the sensitivity figure. Its nominal first measured and CMI wins were 56 and 72 sites at $r=0.1,T=N$, and 192 and 256 at $r=0.01,T=N$. At $T=1$ these pairs were 40 and 48, then 96 and 144. The finer scans above apply to the nominal assumptions only.
+
 * **Cutoff and integer degrees.** Reoptimizing both sides with $\gamma=2$ preserves all four positive-filling crossover brackets in the uniform residual comparison. At $N=T=256,r=0.01$ the measured log ratio changes from $-32.76$ to $-71.37$. The conservative cutoff penalizes the larger global dimension more heavily. Using the explicit integer upper bounds preserves the sampled crossings for both cutoffs. Ratios of sufficient upper bounds describe these prescriptions only.
 * **Relative simulation constant.** For $\gamma=1$ the four weights $w=0.1,2/3,1,10$ give the same first wins on both main time grids. At the worked point measured log ratios range from $-32.77$ to $-32.67$. The CMI ratio ranges from $-30.36$ to $-29.94$ and the selected step count varies between 576 and 636.
 * **Splitting the tolerance.** Reserving half for space and half for implementation moves the $T=N$ first wins for $r=0.1$ to 64 and 80 sites (measured and CMI). For $r=0.01$ they occur at 192 and 288. At $T=1$ the respective pairs are 40 and 56, then 112 and 160. Allowing the full positive residual can make a schedule feasible even when the half split fails.
@@ -122,7 +132,7 @@ At fixed nonzero time for equal intervals and $r>0$ the [exponential rates](modu
 
 ## Dark mode and the limits of patch addition
 
-All 7,641 dark-mode measured candidates reached the rejection threshold using a resolved partial sum. Even the smallest such time-accumulated partial sum, 0.00144078 at $N=1024,T=1$, exceeds $10^{-3}$. The CMI search also fails at every width. For example at 1,024 sites the smallest sum of time-independent CMI factors is 0.05288. Before the cap, $m\sinh(\pi T/m)/\pi\ge T$. If any individual cap is active it alone exhausts the tolerance. Hence no further time slicing will rescue this CMI test at that size.
+On the main grid through 1,024 sites, all 7,641 dark-mode measured candidates reached the rejection threshold using a resolved partial sum. Even the smallest such time-accumulated partial sum, 0.00144078 at $N=1024,T=1$, exceeds $10^{-3}$. The CMI search also fails at every width. For example at 1,024 sites the smallest sum of time-independent CMI factors is 0.05288. Before the cap, $m\sinh(\pi T/m)/\pi\ge T$. If any individual cap is active it alone exhausts the tolerance. Hence no further time slicing will rescue this CMI test at that size.
 
 We also **completed both patch measurements and the full circuit** for the widest genuine two-slab cuts, independently of early stopping. The following examples use $r=0$. All errors keep the scalar phase.
 
@@ -137,6 +147,16 @@ We also **completed both patch measurements and the full circuit** for the wides
 
 At $T=N$ the measured sum is nearly constant in these three rows even while the full error falls. A sum can exceed two because the triangle inequality loses cancellation. At $T=1$ both quantities fall with increasing width. These finite-section results leave open other schedules, larger sizes and sharper composition bounds. The equal-interval length relation has no uniform large-time implication. [All twelve dark-mode checks](../data/modular_resources/dark_mode.csv)
 
+### Extending the widest two-slab family
+
+![Dark-mode error versus size for fixed time and time proportional to size](../figures/modular_resources/resource_dark.png)
+
+**Dark-mode extension.** The cut has $\ell=\lfloor(N-1)/4\rfloor$. We use $m=32$ for $T=1$ and $m=N$ for $T=N$. Beyond 1,024 sites we measured the two patches at 2,048 and 3,072 for the short clock and at 3,200 for both clocks. We powered both circuits at 3,200. [Vector PDF](../figures/modular_resources/resource_dark.pdf) · [Measurements and guards](../data/modular_resources/dark_extended.csv)
+
+At $T=1$, $mB=0.00101317$ at 3,072 sites. At 3,200 sites it falls to 0.000972667. With the $2.4830\times10^{-6}$ guard, the remaining $2.4850\times10^{-5}$ funds 160 occurrences at $\delta=1.5531\times10^{-7}$ each. Powering the ideal circuit gives **0.000552713** with a $3.35\times10^{-6}$ floor. This brackets a change for one family between 3,072 and 3,200 sites. We have not located the earliest dark-mode win over all widths or step counts. The local proxy is $10^{502.875}$ versus $10^{976.578}$ globally. The known-covariance rotation counts are 286,412,993 and 10,240,001 respectively.
+
+At $N=T=m=3200$, the same width 799 gives a measured sum of 4.602. The ideal error estimate is about 0.034, with a large numerical floor of 0.011. The sum is well resolved even though the full error has limited precision. At this size **every one of the 799 widths fails the numerical CMI test at both times**, even in the limit of arbitrarily many steps. The smallest limiting uncapped sums are 0.02808 and 89.855. This rules out certification with this inequality and budget. The short-time measured win illustrates why it cannot rule out accurate simulation.
+
 ## Numerical method and checks
 
 The Gaussian calculation uses contiguous Toeplitz sections. If $g=G_N$, a marginal has one-particle modular Hamiltonian $h_X=\log(1-G_X)-\log G_X$ and scalar phase rate $d_X=\log\det(1-G_X)$. Denote the product of embedded signed one-particle gates in one step by $A$. We form $W=e^{iTh_N}A^m$ independently of the patch sum. With $\Phi=T(\sum_j{\rm sign}_j d_{X_j}-d_N)$ the overlap is
@@ -147,6 +167,8 @@ $$
 
 The [determinant implementation](../src/gaussian_modular.py) uses a leakage matrix and log modulus near unit overlap. The CMI values come from the [positive entropy curvature integral](../scripts/cmi_integral.py). It sums positive second differences $2S_j-S_{j-1}-S_{j+1}$ with weights $\min(j-B,A+B+C-j,A,C)$ for lengths $A,B,C$ and $B<j<A+B+C$. Levinson recursion evaluates the integrand for the shifted covariance and complement. Changing the Gauss–Legendre order per panel from 10 to 18 gives a maximum relative discrepancy of $3.27\times10^{-8}$ across 4,548 tree widths. We require $I>10^{-290}$ and discrepancy below $10^{-6}$. These are numerical diagnostics. Only the underlying inequality is analytical.
 
+An [independent cache audit](../scripts/audit_patches.py) increased the order from 18 to 26. The largest relative change in a summed scale was $6.31\times10^{-13}$. The audit also checked stored overlap phases and log moduli and reconstructed the 33,085 original candidate sums exactly.
+
 Of 40,831 distinct measured geometries and times, 2,274 errors are at or below their numerical floor. No such patch establishes feasibility. Each resolved measured budget is charged an extra $m\sum_j f_j$, with the empirical guard $f_j$ in [Patch.evaluate](../src/gaussian_modular.py). A complete sum that fits only without this guard is classified as unresolved. The CMI method uses its own positive integral even when the corresponding determination by direct subtraction or Gaussian measurement would be unresolved.
 
 ![Short-time convergence and independent full-circuit errors against summed spatial budgets](../figures/modular_resources/resource_validation.png)
@@ -155,7 +177,7 @@ Of 40,831 distinct measured geometries and times, 2,274 errors are at or below t
 
 The equal-interval regression $a=\ell=c=8$, $r=0.01$, $\tau=0.2$ reproduces $E=0.00272477113$. At $T=1$, $mE(T/m)=0.01327430149$ for $m=4096$, compared with $Tv=0.01327430097$ from the infinitesimal modular defect. The roughly linear small-time error gives a finite limit for this term. It does not bound the actual accumulated error from below.
 
-The [19 validation circuits](../data/modular_resources/schedule_validation.csv) include explicit Fock-space comparisons with maximum absolute discrepancy $5.4\times10^{-15}$. We also powered [35 optimized circuits](../data/modular_resources/chosen_checks.csv). In 34 cases the full error and every measured cut exceeded their floors and agreed with the ordering of the bounds. The $N=T=512,r=0.01$ CMI optimum at $\ell=126,m=122$ has a full error estimate below its $4.17\times10^{-8}$ guard and unresolved patches. Its reported cost relies solely on the CMI calculation. We draw no quantitative Gaussian conclusion from that row.
+The [19 validation circuits](../data/modular_resources/schedule_validation.csv) include explicit Fock-space comparisons with maximum absolute discrepancy $5.4\times10^{-15}$. We also powered [35 optimized circuits](../data/modular_resources/chosen_checks.csv). In 34 cases the full error and every measured cut exceeded their floors and agreed with the ordering of the bounds. The original grid’s $N=T=512,r=0.01$ CMI choice at $\ell=126,m=122$ has a full error estimate below its $4.17\times10^{-8}$ guard and unresolved patches. Its reported cost relies solely on the CMI calculation. We draw no quantitative Gaussian conclusion from that row.
 
 ### A different result with a known covariance
 
@@ -163,17 +185,22 @@ With classical access to the covariance one can diagonalize each marginal and us
 
 ## Search grid and reproducibility
 
-We sampled 26 sizes from 16 to 1,024 for each main filling and time, with extra sizes around the crossings. At 256 sites the filling and precision sweeps vary one parameter at a time. See [config.json](../data/modular_resources/config.json). The estimates are grid minima. Neither the widths nor the step counts are optimized continuously.
+The original grid sampled 26 sizes from 16 to 1,024 for each main filling and time, with extra sizes around the crossings. At 256 sites the filling and precision sweeps vary one parameter at a time. See [config.json](../data/modular_resources/config.json). The following four steps describe the original grid. The [measured refinement](refined_measured.md) and [all-integer CMI search](refined_cmi.md) replace it for the nominal comparison where available.
 
 1. For $T=N$, include $m=1$ and positive rounded $T/\tau$ for $\tau$ in 0.0625, 0.2, 0.4, 0.65, 1, 1.4, 2, 3, 4, 6, 8 and 12. This includes $m=N$. For $T=1$ start with 1, 2, 3, 4, 6, 8, 16 and 32 steps.
 2. For measured errors try all genuine widths through $N=128$. At larger sizes include the widest two-slab choice, fixed widths where genuine, and a subset of other widths. At positive filling, $q$ helps place the grid near potential transitions in $k$. At zero filling use fractions of the largest width. The exact grids are defined in [widths](../scripts/resource_scan.py). No length formula supplies an error. Every comparison used for a measured win was evaluated at its actual geometry and time, with no interpolation or extrapolation.
 3. Around each best complete coarse measured sum priced with the uniform residual, before adding the numerical guard, test neighboring widths and $m-1,m,m+1$ and rounded $0.86m,1.16m$. Pool these evaluations for the final guarded comparison across prescriptions. For CMI, use every integer $\ell$ from 1 through $\lfloor(N-1)/4\rfloor$, the initial steps and applicable measured refinements. Around each coarse half-budget or residual winner add the neighboring widths, $m\pm 4$ and all intervening integers, and steps from 75% to 125% in 5% increments.
 4. For each occurrence charge its own size. For the half allocation require the guarded spatial total below $\epsilon/2$ and use $\delta=\epsilon/(2mM)$. For the residual case take $\delta=(\epsilon-mB-\text{guard})/(mM)>0$. The global fallback has no spatial reservation. Reject early only when already resolved positive terms suffice to exhaust the loosest applicable tolerance. Of 33,085 direct candidates, 23,782 stopped early, 8,092 were fully resolved and 1,211 completed with at least one unresolved comparison. Unknown candidates may hide better schedules.
 
+The additional measured search evaluated 132,347 candidates on 6,076 size, time, filling and width combinations. It independently powered all 44 selected feasible circuits. The new CMI search covers 1,046 size, time and filling cases. The [large dark-mode checks](../scripts/extend_dark.py) use a fixed family and are presented separately.
+
 ### Files
 
 | Artifact | Interpretation |
 |---|---|
+| [Refined measured results](../data/modular_resources/refined_measured.csv) · [candidates by width](../data/modular_resources/refined_measured_candidates.csv.gz) · [powered circuits](../data/modular_resources/refined_measured_checks.csv) | Integer sizes around the empirical crossings, with all genuine widths and a finite search in time. |
+| [Refined CMI results](../data/modular_resources/refined_cmi.csv) · [comparison checks](../data/modular_resources/refined_checks.csv) | All widths and integer step counts for the nominal CMI proxy. Checks include both budgets, signed circuit errors, prices and native rotation counts at the first wins. |
+| [Dark extension](../data/modular_resources/dark_extended.csv) | Direct patch errors, guards, residuals and selected full errors through 3,200 sites. Empty fields denote quantities that were not evaluated or do not apply. |
 | [Measured candidates](../data/modular_resources/empirical.csv.gz) · [distinct patches](../data/modular_resources/patches.csv.gz) | One-step sums and diagnostics. `B_partial` is a full measured sum only for `complete`. `checked` and `unresolved` count occurrences. Reflected triplets use exchanged endpoints in the cache. `B_cmi` sums individually capped terms even for early rejections. |
 | [CMI factors](../data/modular_resources/cmi_scales.csv) | One row per filling, size and genuine width. Multiply `scale` by $m\sinh(\pi T/m)/\pi$ to reconstruct eligible totals. A term reaching its cap already rules out feasibility. The optimizer clamps large totals to two only to test rejection. |
 | [Selected proxy schedules](../data/modular_resources/selected.csv) · [integer schedules](../data/modular_resources/constructive.csv) | `cutoff` is $\gamma$, `factor` is $w$, `spatial` is $mB$, `spatial_floor` is the additional guard, and `implementation` is the total usable leaf tolerance. `log10_ratio` is local minus global in decades. `unknown` counts unresolved candidates that have not already exhausted the budget. |
@@ -182,7 +209,7 @@ We sampled 26 sizes from 16 to 1,024 for each main filling and time, with extra 
 
 ## Reproduction
 
-The calculation builds on [`c1c6d86ff16adbb37dad751576f9f2aff3a621b7`](https://github.com/xiaoyanghuangphys-create/modular-flow-algorithm/commit/c1c6d86ff16adbb37dad751576f9f2aff3a621b7), the fetched head of `research/newsom-levin-benchmark`. Run from the repository root with single-threaded BLAS as configured in the Makefile.
+The original single-cut benchmark was [`c1c6d86`](https://github.com/xiaoyanghuangphys-create/modular-flow-algorithm/commit/c1c6d86ff16adbb37dad751576f9f2aff3a621b7). The fetched head of `research/newsom-levin-benchmark` for this refinement was [`eefc81aebaf201a4ad8e4b4527fd4f97a1ca4bcb`](https://github.com/xiaoyanghuangphys-create/modular-flow-algorithm/commit/eefc81aebaf201a4ad8e4b4527fd4f97a1ca4bcb). It already contained the first resource curves, the model derivations and the original grids. This update reproduces them, refines the crossovers, extends the dark-mode tests, audits the overlaps and quadrature, and handles exact identity and product limits. Run from the repository root with single-threaded BLAS as configured in the Makefile.
 
 ```sh
 python3 -m venv .venv
@@ -190,10 +217,11 @@ python3 -m venv .venv
 python -m pip install -r requirements.txt
 make smoke
 make resource-test
+make resource-audit
 make resources
 make resource-figures
 ```
 
-`make resources` rebuilds all resource measurements, selections, checks and figures. `make resource-figures` needs only the committed tables. `make resource-dark` repeats the twelve wide-buffer checks alone. `make validate` also reruns the original precision, finite-depth, weak-dissipation and continuum diagnostics.
+`make resources` rebuilds the measurements, refinements, audits and figures. `make resource-figures` needs only the committed tables. `make resource-dark` repeats the twelve original wide-buffer checks. `make resource-refine` reruns the dense size scans and the larger dark-mode tests. `make resource-audit` checks existing outputs and regenerates the comparison checks. `make validate` also runs the original precision, finite-depth, weak-dissipation and continuum diagnostics.
 
-The recorded run used Python 3.9.6, NumPy 2.0.2, SciPy 1.13.1 and Matplotlib 3.9.4. All 14 unit tests passed, including a decimal arithmetic check of the global query formula and 2,958 sliced alternatives. The audit verified 1,652 feasible local rows across the four optimization tables. Clean local clones regenerated the main sweep and the additional dark-mode checks. All 14 result and configuration files and all ten plot files matched byte for byte on this machine. Other BLAS libraries and platforms may change rounding, numerical resolution and plot metadata. No purification oracle or physical quantum computer was run.
+The recorded environment used Python 3.9.6, NumPy 2.0.2, SciPy 1.13.1 and Matplotlib 3.9.4. The smoke suite covers 25 tests, including the 20 resource tests. The original audit verified 1,652 feasible local rows across four optimization tables. Isolated checkouts regenerated the numerical tables and six plot pairs. The one change to the original schedule checks is a zero numerical guard at exactly zero time. Other BLAS libraries and platforms may change rounding, numerical resolution and plot metadata. These are classical numerical calculations. We ran no physical purification oracle or quantum hardware.

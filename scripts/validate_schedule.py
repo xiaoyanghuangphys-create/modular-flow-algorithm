@@ -10,6 +10,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from scripts.cmi_integral import cmi, entropy_curvature
+from scripts.resource_scan import cmi_scale, product_state, theorem_cost
 from src.gaussian_modular import Patch
 from src.modular_schedule import circuit_error, gate_counts, patch_errors, schedule
 from tests.test_schedule import fock_circuit_error
@@ -26,18 +27,23 @@ def save(name, rows):
 
 
 @lru_cache(maxsize=None)
-def curvatures(n, r):
-    return [entropy_curvature(1,r,n,q) for q in (10,18)]
+def curvatures(n, r, u=1.):
+    return [entropy_curvature(u,r,n,q) for q in (10,18)]
 
 
-def cmi_tree_budget(plan, time, r):
+def cmi_tree_budget(plan, time, r, u=1.):
+    if product_state(u,r) or time == 0 or not plan.patches:
+        return 0., 0.
     budgets, mismatch = [], 0.
-    curves = curvatures(plan.n,r)
+    curves = curvatures(plan.n,r,u)
     for a,b,c,_ in plan.patches:
         check, eta = [cmi(cv,a,b,c) for cv in curves]
         if not (eta > 0 and abs(check-eta)/eta < 1e-6):
             raise ArithmeticError('unresolved validation CMI')
         mismatch = max(mismatch,abs(check-eta)/eta)
+        if math.pi*abs(time) > 700:
+            budgets.append(theorem_cost([(cmi_scale(eta,a,c),1)], time))
+            continue
         log_factor = math.log(4)+min(a,c)*math.log(2)-math.log(eta)
         bound = math.sinh(math.pi*abs(time))/math.pi*math.sqrt(eta)*(2+math.sqrt(2*log_factor))
         budgets.append(min(2.,bound))
