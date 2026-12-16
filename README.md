@@ -1,5 +1,17 @@
 # Finite-time modular flow in the Newsom–Levin chain
 
+## When does spatial decomposition pay?
+
+[Modular resource report](report/modular_resource_benchmark.md) · [Figure 3 (PDF)](figures/modular_resources/fig3_modular_resources.pdf) · [Data](data/modular_resources/) · [Oracle model and proofs](report/resource_model.md)
+
+For coherent error $10^{-3}$ and modular time $T=N$, the first sampled local win in the purification-query proxy occurs at **56 sites** for initial filling 0.1 and **192 sites** for 0.01. Using the CMI bound moves the crossings to **72 and 256 sites**. At zero filling neither spatial budget admits a decomposition on the searched grid through 1,024 sites. The comparison prices two Lim–Kim implementations under the same global purification oracle. A separate [Gaussian gate comparison](report/schedule_checks.md) uses known covariances and can favor direct evolution.
+
+![Global and decomposed modular simulation costs versus system size](figures/modular_resources/fig3_modular_resources.png)
+
+Run `make resource-test` for the quick checks, `make resources` for the full calculation and `make resource-figures` to redraw the five figure pairs from committed data.
+
+## Single-cut modular flow
+
 [Read the research report](report/newsom_levin_benchmark.md) · [Figure 2 (PDF)](figures/newsom_levin/fig2_time.pdf) · [Raw measurements](data/newsom_levin/flow.csv)
 
 A single spatial patch replaces the modular flow on three consecutive intervals by the product of the two overlapping marginal flows and the inverse buffer flow. This benchmark measures the coherent error on a purification of the infinite-chain marginal, keeping its normalization phase. Both states come from the same local gain/loss channel.
@@ -21,9 +33,9 @@ python -m pip install -r requirements.txt
 make smoke
 ```
 
-Run **`make reproduce`** to regenerate the raw sweeps, fitted parameters, all six PDF/PNG figure pairs, and the independent reference calculations. `make figures` rebuilds the plots and fits from the committed measurements. `make validate` runs the five smoke tests, 70-decimal comparisons, original depth-two channel, weak-dissipation limit and continuum short-time diagnostic. Use `make PYTHON=/path/to/python reproduce` to select an interpreter. Files are written under this checkout. Timings, last-place roundoff and PDF timestamps can vary across platforms.
+Run **`make reproduce`** to regenerate the raw sweeps, fitted parameters, all six PDF/PNG figure pairs, and the independent reference calculations. `make figures` rebuilds the plots and fits from the committed measurements. `make validate` runs the smoke tests, 70-decimal comparisons, original depth-two channel, weak-dissipation limit and continuum short-time diagnostic. Use `make PYTHON=/path/to/python reproduce` to select an interpreter. Files are written under this checkout. Timings, last-place roundoff and PDF timestamps can vary across platforms.
 
-## Data and methods
+## Single-cut data and methods
 
 | Artifact | Contents |
 |---|---|

@@ -1,0 +1,84 @@
+{
+  "base": "c1c6d86ff16adbb37dad751576f9f2aff3a621b7",
+  "preparation_time": 1,
+  "main_sizes": [
+    16,
+    24,
+    32,
+    40,
+    48,
+    56,
+    64,
+    72,
+    80,
+    96,
+    112,
+    128,
+    144,
+    160,
+    176,
+    192,
+    208,
+    224,
+    240,
+    256,
+    288,
+    320,
+    384,
+    512,
+    768,
+    1024
+  ],
+  "fillings": [
+    0.1,
+    0.01,
+    0.0
+  ],
+  "main_times": [
+    "N",
+    1
+  ],
+  "epsilon": 0.001,
+  "fixed": [
+    8,
+    16,
+    32,
+    64
+  ],
+  "sensitivity_N": 256,
+  "extra_fillings": [
+    0.05,
+    0.02,
+    0.005,
+    0.003,
+    0.001,
+    0.0001
+  ],
+  "precision": [
+    0.01,
+    0.001,
+    0.0001,
+    1e-05,
+    1e-06
+  ],
+  "time_weights": [
+    1.0,
+    0.1,
+    0.6666666666666666,
+    10.0
+  ],
+  "cutoff_exponents": [
+    1,
+    2
+  ],
+  "policies": [
+    "half",
+    "residual"
+  ],
+  "steps": "scripts/resource_scan.py:steps plus direct local refinements",
+  "widths": "scripts/resource_scan.py:widths and two adjacent refinements; CMI all widths",
+  "python": "3.9.6",
+  "numpy": "2.0.2",
+  "scipy": "1.13.1",
+  "arithmetic": "binary64/complex128; cost logs natural internally, decimal reported"
+}
